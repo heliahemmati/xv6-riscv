@@ -90,6 +90,17 @@ myproc(void)
 }
 
 int
+procparentpid(void)
+{
+  struct proc *p = myproc();
+
+  acquire(&wait_lock);
+  int pid = p->parent ? p->parent->pid : 0;
+  release(&wait_lock);
+  return pid;
+}
+
+int
 allocpid()
 {
   int pid;

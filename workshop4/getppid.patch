@@ -1,0 +1,123 @@
+diff --git a/kernel/defs.h b/kernel/defs.h
+index 0ae6896..4baf43b 100644
+--- a/kernel/defs.h
++++ b/kernel/defs.h
+@@ -91,6 +91,7 @@ int             killed(struct proc*);
+ void            setkilled(struct proc*);
+ struct cpu*     mycpu(void);
+ struct proc*    myproc();
++int             procparentpid(void);
+ void            procinit(void);
+ void            scheduler(void) __attribute__((noreturn));
+ void            sched(void);
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 31f23a3..1f759ae 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -89,6 +89,17 @@ myproc(void)
+   return p;
+ }
+ 
++int
++procparentpid(void)
++{
++  struct proc *p = myproc();
++
++  acquire(&wait_lock);
++  int pid = p->parent ? p->parent->pid : 0;
++  release(&wait_lock);
++  return pid;
++}
++
+ int
+ allocpid()
+ {
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 1800f20..6149b89 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -92,6 +92,7 @@ extern uint64 sys_fstat(void);
+ extern uint64 sys_chdir(void);
+ extern uint64 sys_dup(void);
+ extern uint64 sys_getpid(void);
++extern uint64 sys_getppid(void);
+ extern uint64 sys_sbrk(void);
+ extern uint64 sys_pause(void);
+ extern uint64 sys_uptime(void);
+@@ -119,6 +120,7 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_chdir]   = sys_chdir,
+   [SYS_dup]     = sys_dup,
+   [SYS_getpid]  = sys_getpid,
++  [SYS_getppid] = sys_getppid,
+   [SYS_sbrk]    = sys_sbrk,
+   [SYS_pause]   = sys_pause,
+   [SYS_uptime]  = sys_uptime,
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 5a4a39f..5c33421 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -21,3 +21,4 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++#define SYS_getppid 23
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index cd25557..249911a 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -22,6 +22,12 @@ sys_getpid(void)
+   return myproc()->pid;
+ }
+ 
++uint64
++sys_getppid(void)
++{
++  return procparentpid();
++}
++
+ uint64
+ sys_fork(void)
+ {
+diff --git a/user/sh.c b/user/sh.c
+index 557398e..e77b054 100644
+--- a/user/sh.c
++++ b/user/sh.c
+@@ -163,6 +163,14 @@ main(void)
+       cmd++;
+     if (*cmd == '\n') // is a blank command
+       continue;
++    // Run getppid in this shell so its result is the shell's parent PID.
++    int len = strlen(cmd);
++    while (len > 0 && strchr(" \t\r\n", cmd[len - 1]))
++      len--;
++    if (len == 7 && memcmp(cmd, "getppid", len) == 0) {
++      printf("%d\n", getppid());
++      continue;
++    }
+     if (cmd[0] == 'c' && cmd[1] == 'd' && cmd[2] == ' ') {
+       // Chdir must be called by the parent, not the child.
+       cmd[strlen(cmd) - 1] = 0; // chop \n
+diff --git a/user/user.h b/user/user.h
+index 29aad59..530deef 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -21,6 +21,7 @@ int mkdir(const char *);
+ int chdir(const char *);
+ int dup(int);
+ int getpid(void);
++int getppid(void);
+ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+diff --git a/user/usys.pl b/user/usys.pl
+index 4d054e8..d1d0bc8 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -39,6 +39,7 @@ entry("mkdir");
+ entry("chdir");
+ entry("dup");
+ entry("getpid");
++entry("getppid");
+ entry("sbrk");
+ entry("pause");
+ entry("uptime");

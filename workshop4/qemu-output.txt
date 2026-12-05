@@ -1,0 +1,26 @@
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+
+xv6 kernel is booting
+
+hart 2 starting
+hart 1 starting
+init: starting sh
+$ 
+1 sleep  init
+2 run    sh
+getppid
+1
+$ sh
+$ 
+1 sleep  init
+2 sleep  sh
+3 run    sh
+getppid
+2
+$   getppid   
+2
+$ ^D$ getppid
+1
+$ echo shell-ok
+shell-ok
+$ QEMU: Terminated

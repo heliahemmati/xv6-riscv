@@ -163,6 +163,14 @@ main(void)
       cmd++;
     if (*cmd == '\n') // is a blank command
       continue;
+    // Run getppid in this shell so its result is the shell's parent PID.
+    int len = strlen(cmd);
+    while (len > 0 && strchr(" \t\r\n", cmd[len - 1]))
+      len--;
+    if (len == 7 && memcmp(cmd, "getppid", len) == 0) {
+      printf("%d\n", getppid());
+      continue;
+    }
     if (cmd[0] == 'c' && cmd[1] == 'd' && cmd[2] == ' ') {
       // Chdir must be called by the parent, not the child.
       cmd[strlen(cmd) - 1] = 0; // chop \n
