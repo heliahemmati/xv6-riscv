@@ -32,4 +32,4 @@ On the tested macOS setup, `make TOOLPREFIX=riscv64-elf- qemu` selects Homebrew'
 
 The nested shell also returned 2 with surrounding whitespace. After returning to the first shell, `echo shell-ok` confirmed normal command execution. The console transcript uses `^D` to display the Ctrl-D control character.
 
-The patch, console transcript, call-path diagram, and written answers are included.
+The patch, console transcript, and call-path diagram are included.
